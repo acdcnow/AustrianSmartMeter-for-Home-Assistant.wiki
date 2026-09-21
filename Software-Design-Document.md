@@ -466,9 +466,9 @@ sequenceDiagram
       CL-->>CO: normalised readings
     end
   end
-  CO->>CO: _match_stats() -> assign statistics per meter
+  CO->>CO: _match_stats() to assign statistics per meter
   CO-->>SE: data updated (CoordinatorEntity callback)
-  SE->>SE: native_value from blob; entity/device state written
+  SE->>SE: native_value read from blob, entity state written
 ```
 
 ### 5.3 Netz NÖ login and metering point resolution
