@@ -1,3 +1,13 @@
+> # 🗄️ ARCHIVED GUIDE (integration 1.1.8)
+>
+> This guide targets the **1.1.8** architecture (Home Assistant 2025.12 era). The
+> contract it describes is still broadly valid, but the current line adds `wertetyp`,
+> the `name` override, the error taxonomy and a stricter session model.
+>
+> 👉 **Current guide: [Adding a New Provider](Adding-a-New-Provider)**
+>
+> Back to the [Documentation home](Home) · [Archived design documentation](Archive-1.1.8-Design-Documentation).
+
 ---
 
 ## 1. The Architecture of an Extension

@@ -1,133 +1,104 @@
-# Development Documentation
+# Austria Smartmeter for Home Assistant — Documentation
 
-## 1. Architecture Concept Document (ACD)
+Welcome to the documentation hub for the **Austria Smartmeter** custom integration
+(domain `asm`). It retrieves energy data from Austrian grid operator web portals and
+publishes it into Home Assistant.
 
-### 1.1. Overview
-
-The **Austria Smartmeter Integration** is a custom component for Home Assistant designed to retrieve energy data (consumption and production) from Austrian grid operators via their official web portals. It acts as a bridge between the proprietary APIs of the grid operators (e.g., Wiener Netze, Netz NÖ) and the Home Assistant state machine.
-
-### 1.2. High-Level Architecture
-
-The integration follows the standard Home Assistant architecture for polling integrations (Cloud Polling).
-
-* **Config Flow (`config_flow.py`):** Handles user input, authentication (username/password), and creates the Config Entry.
-* **DataUpdateCoordinator (`coordinator.py`):** The central brain. It polls the API at a defined interval (default: 6h), handles authentication renewal, and stores the latest data blob in memory.
-* **API Clients (`api/`):** Independent Python classes that abstract the specific REST/JSON logic of each provider (Wiener Netze, Netz NÖ, etc.).
-* **Entities (`sensor.py`):** The actual sensors seen by the user. They subscribe to the Coordinator and extract specific values (OBIS codes, stats, diagnostics) from the central data blob.
-
-### 1.3. Design Principles
-
-1. **Cloud Polling:** Since no local interface is available for these meters without hardware dongles, we poll the cloud backend.
-2. **Graceful Degradation:** If specific statistics (e.g., "Yesterday's consumption") are missing, the main sensors (Total counter) must still work.
-3. **Strict Typing:** We enforce units (Wh) to ensure Home Assistant's long-term statistics and Energy Dashboard work correctly.
-4. **Provider Agnostic Core:** The core logic (Sensor, Coordinator) is generic. Provider specifics are encapsulated strictly within `api/client_*.py`.
+> **This wiki documents two lines of the integration at the same time.**
+> Use the tables below to pick the right document — or go straight to
+> **[Current (1.2.x)](#-current-line--integration-12x)** or
+> **[Archived (1.1.8)](#-archived-line--integration-118)**.
 
 ---
 
-## 2. Software Design Document (SDD)
+## 🚦 Which documentation do I need?
 
-### 2.1. File Structure
+| Your situation | Read |
+| :--- | :--- |
+| You run the **pre-release 1.2.0-beta.1** from branch `HA2026_09_dev` (Home Assistant 2026.9+) | **[Current documentation](#-current-line--integration-12x)** |
+| You run **v1.1.8** from `main`, or any older release | **[Archived documentation](#-archived-line--integration-118)** |
+| You want to understand *why* something is built the way it is | [Architecture Design Document](Architecture-Design-Document) |
+| You want to understand *how* it works module by module | [Software Design Document](Software-Design-Document) |
+| You want to see the flows and diagrams | [Workflow Diagrams](Workflow-Diagrams) |
+| You want to add another grid operator | [Adding a New Provider](Adding-a-New-Provider) |
 
-```text
-custom_components/asm/
-├── __init__.py           # Component setup & platform loading
-├── config_flow.py        # UI for adding the integration
-├── const.py              # Global constants (OBIS codes, URLs)
-├── coordinator.py        # Central data fetching logic
-├── manifest.json         # HA metadata
-├── sensor.py             # Entity definitions (Sensors, Diagnostics)
-└── api/
-    ├── base.py           # Abstract Base Class for Clients
-    ├── client.py         # Factory to get specific clients
-    ├── client_wn.py      # Wiener Netze Implementation
-    ├── client_noe.py     # Netz NÖ Implementation
-    └── constants.py      # API-specific constants
+---
 
-```
+## 🟢 Current line — integration 1.2.x
 
-### 2.2. Core Components
+**Branch `HA2026_09_dev`** · version **1.2.0-beta.1** (pre-release) · requires
+**Home Assistant 2026.9+**
 
-#### 2.2.1. The API Client (`api/`)
+| Document | Contents |
+| :--- | :--- |
+| 📐 **[Architecture Design Document (ADD)](Architecture-Design-Document)** | Requirements, system context, component decomposition, 12 architectural decisions (AD-1…AD-12), cross-cutting concerns, deltas vs. 1.1.8, quality attributes, risks and the roadmap. |
+| 🧩 **[Software Design Document (SDD)](Software-Design-Document)** | Module inventory, class diagram, the three interface contracts, component-by-component design, sequence diagrams, error handling matrix, localisation, build/verify/release process, traceability. |
+| 🗺️ **[Workflow Diagrams](Workflow-Diagrams)** | The GitDiagram repository map (17 components, 23 connections) plus the setup, update, login, entity-creation and state-class workflows. |
+| 🛠️ **[Adding a New Provider](Adding-a-New-Provider)** | Step-by-step developer guide for the current architecture, with a full adapter skeleton and a test checklist. |
 
-* **Base Class:** `SmartmeterClient` (in `base.py`) defines the interface that all providers must implement:
-* `login()`
-* `zaehlpunkte()` (Fetch meters/contracts)
-* `historical_data()` (Fetch OBIS readings)
-* `consumptions()` (Fetch daily statistics)
+### What is new in 1.2.x
 
+* **Netz Niederösterreich works**: the login endpoint typo is fixed, the modern metering
+  point API is used (with automatic legacy fallback), readings are parsed from the real
+  response shape and converted from kWh to Wh.
+* **Home Assistant 2026.9 compatibility**: `entry.runtime_data`, `ConfigFlowResult`,
+  read-only `OptionsFlow.config_entry`, `integration_type`.
+* **Correct statistics semantics**: period-based consumption is no longer declared as a
+  cumulative `total_increasing` meter reading.
+* **Brand images** shipped inside the integration (icon + logo, light + dark).
+* **Diagnostics** with credential redaction, downloadable from the integration page.
+* **Smaller dependency surface**: only `lxml` remains; `requests` and `python-dateutil`
+  come from Home Assistant Core.
 
-* **Wiener Netze Client (`client_wn.py`):** Uses a complex OAuth2/OpenID Connect flow with `lxml` to scrape the login form and retrieve Access Tokens & API Keys (B2B/B2C).
+---
 
-#### 2.2.2. The Coordinator (`coordinator.py`)
+## 🗄️ Archived line — integration 1.1.8
 
-* **Polling Strategy:** Runs `_async_update_data` every 6 hours (configurable via Options Flow).
-* **Data Structure:** The coordinator builds a normalized data dictionary for all meters:
-```json
-{
-  "AT001000...": {
-    "info": { ... },       # Static meter details (Address, IDs)
-    "readings": [ ... ],   # List of OBIS data objects (1.8.0, 2.8.0)
-    "stats": { ... }       # Daily statistics (Yesterday, etc.)
-  }
-}
+**Branch `main`** · version **1.1.8** · Home Assistant 2025.12 era
 
-```
+These pages are kept unchanged for reference. They describe the design **before** the
+2026.9 modernisation and still contain the Netz NÖ login defect that was fixed on the
+current line.
 
+| Document | Notes |
+| :--- | :--- |
+| 🗄️ **[Design Documentation 1.1.8 (ACD + SDD)](Archive-1.1.8-Design-Documentation)** | The former front page of this wiki, preserved verbatim, with an added list of known defects. |
+| 🗄️ **[Extend the integration to support a new energy provider](Extend-the-Austria-Smartmeter-integration-to-support-a-new-energy-provider)** | The former provider guide for the 1.1.8 architecture. |
 
-* **Error Handling:** Catches `SmartmeterLoginError` to trigger a re-auth flow if credentials change or expire.
+> Migrating from 1.1.8 to 1.2.x is a **breaking change**: 1.2.x needs Home Assistant
+> 2026.9 or newer. `hacs.json` pins `homeassistant: 2026.9.0`, so HACS only offers the
+> release to compatible systems. Existing entity ids and unique ids are unchanged.
 
-#### 2.2.3. Sensors (`sensor.py`)
+---
 
-We implement three types of entities:
+## 📦 Supported providers
 
-1. **`AustriaSmartMeterSensor` (Main):**
-* Represents specific OBIS codes (e.g., 1.8.0 for Consumption).
-* **Logic:** Searches the `readings` list for its specific OBIS code.
-* **Unit:** Strictly set to `Wh` (`UnitOfEnergy.WATT_HOUR`).
-* **State Class:** `TOTAL_INCREASING` (crucial for correct HA Energy Dashboard calculations).
+| Provider | 1.1.8 | 1.2.x |
+| :--- | :--- | :--- |
+| **Wiener Netze** | ✅ | ✅ |
+| **Netz Niederösterreich (EVN)** | ❌ login broken | ✅ |
+| **Stromnetz Graz** | 🚧 planned | 🚧 planned |
+| e-netze.at (issue #3) | ❌ | ❌ requested |
+| energiedaten.at (issue #4) | ❌ | ❌ requested |
 
+---
 
-2. **`AustriaSmartMeterDiagnostic`:**
-* Category: `DIAGNOSTIC`.
-* Displays static data: Address, Customer ID, Market Readiness, Facility Type.
-* Does not affect the Energy Dashboard.
+## 🔗 Project links
 
+| | |
+| :--- | :--- |
+| Repository | <https://github.com/acdcnow/AustrianSmartMeter-for-Home-Assistant> |
+| Releases | <https://github.com/acdcnow/AustrianSmartMeter-for-Home-Assistant/releases> |
+| Latest pre-release | [1.2.0-beta.1](https://github.com/acdcnow/AustrianSmartMeter-for-Home-Assistant/releases/tag/1.2.0-beta.1) |
+| Issues | <https://github.com/acdcnow/AustrianSmartMeter-for-Home-Assistant/issues> |
+| Pull requests | <https://github.com/acdcnow/AustrianSmartMeter-for-Home-Assistant/pulls> |
+| README (installation, entities, troubleshooting) | [README.md](https://github.com/acdcnow/AustrianSmartMeter-for-Home-Assistant/blob/main/README.md) |
 
-3. **`AustriaSmartMeterStatistic`:**
-* Displays pre-calculated values provided by the API (e.g., "Consumption Yesterday").
-* Useful for quick insights without doing math in HA / Templates.
+### Reference material
 
+* Home Assistant developer docs — [Config entries](https://developers.home-assistant.io/docs/config_entries_index/), [Fetching data](https://developers.home-assistant.io/docs/integration_fetching_data/), [Brand images](https://developers.home-assistant.io/docs/core/integration/brand_images).
+* Repository architecture map generated with [GitDiagram](https://gitdiagram.com/acdcnow/austriansmartmeter-for-home-assistant).
 
+---
 
-### 2.3. Key Data Flows
-
-**1. Setup Flow:**
-
-1. User enters credentials in the UI.
-2. `config_flow` calls `client.login()` -> `client.zaehlpunkte()` to verify access.
-3. If successful, a Config Entry is saved containing `provider`, `username`, and `password`.
-
-**2. Update Loop:**
-
-1. Coordinator wakes up (Timer).
-2. Checks token validity -> calls `client.login()` if expired.
-3. Fetches `zaehlpunkte` (Contracts).
-4. Fetches `consumptions` (Daily Stats).
-5. Iterates over all meters -> fetches `historical_data` (Readings).
-6. Merges everything into the central data dictionary.
-7. Sensors update their state from this dictionary.
-
-### 2.4. Extension Guide (How to add a new Provider)
-
-To add support for a new provider (e.g., Graz, Salzburg):
-
-1. Create a new file `api/client_newprovider.py`.
-2. Inherit from `SmartmeterClient`.
-3. Implement the abstract methods (`login`, `zaehlpunkte`, `historical_data`).
-4. Register the new client in `api/client.py` inside the `get_client()` factory method.
-5. Add the provider constant in `const.py`.
-
-### 2.5. Known Limitations / Quirks
-
-* **Unit Handling:** The API often returns inconsistent units or missing unit fields. The sensor logic forces `Wh` if the OBIS code is a known energy code (1.8.0/2.8.0) to prevent database corruption in Home Assistant.
-* **API Keys:** Wiener Netze uses dynamic API keys (B2B/B2C) fetched during login from a config JSON. Hardcoding them is avoided to prevent breakage on API updates.
+*This is a community project and is not affiliated with any Austrian grid operator.*
