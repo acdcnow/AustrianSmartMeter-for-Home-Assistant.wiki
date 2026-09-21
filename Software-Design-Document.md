@@ -12,6 +12,7 @@
 | Release | `1.2.0-beta.1` (pre-release) |
 | Target platform | Home Assistant **2026.9+** |
 | Companion document | [Architecture Design Document](Architecture-Design-Document) |
+| Supersedes | [Design Documentation 1.1.8 (archived)](Archive-1.1.8-Design-Documentation) · [provider guide 1.1.8 (archived)](Extend-the-Austria-Smartmeter-integration-to-support-a-new-energy-provider) |
 
 ---
 

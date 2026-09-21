@@ -16,10 +16,13 @@ Generated with **[GitDiagram](https://gitdiagram.com/acdcnow/austriansmartmeter-
 — 17 components, 23 connections.
 
 > **Provenance note.** GitDiagram indexes the repository **default branch**, i.e. `main`
-> (v1.1.8). The component topology is identical in 1.2.x; the only additions on
+> (v1.1.8) — verified: its `?branch=` parameter is ignored and the page stays on
+> "Loading diagram", so the map above cannot be regenerated for `HA2026_09_dev`.
+> The component topology is identical in 1.2.x; the only additions on
 > `HA2026_09_dev` are the leaf nodes `diagnostics.py` and `brand/`, plus a new
 > `wertetyp` field in the reading contract. Those deltas are listed in
-> [ADD §8](Architecture-Design-Document#8-deltas-versus-118).
+> [ADD §8](Architecture-Design-Document#8-deltas-versus-118) and are drawn in the
+> hand-maintained diagrams of this page.
 
 ```mermaid
 flowchart TD
