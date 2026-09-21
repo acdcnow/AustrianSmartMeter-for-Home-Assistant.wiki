@@ -92,7 +92,9 @@ current line.
 | Latest pre-release | [1.2.0-beta.1](https://github.com/acdcnow/AustrianSmartMeter-for-Home-Assistant/releases/tag/1.2.0-beta.1) |
 | Issues | <https://github.com/acdcnow/AustrianSmartMeter-for-Home-Assistant/issues> |
 | Pull requests | <https://github.com/acdcnow/AustrianSmartMeter-for-Home-Assistant/pulls> |
-| README (installation, entities, troubleshooting) | [README.md](https://github.com/acdcnow/AustrianSmartMeter-for-Home-Assistant/blob/main/README.md) |
+| README — current line 1.2.x (installation, entities, troubleshooting) | [README.md @ `HA2026_09_dev`](https://github.com/acdcnow/AustrianSmartMeter-for-Home-Assistant/blob/HA2026_09_dev/README.md) |
+| README — archived line 1.1.8 | [README.md @ `main`](https://github.com/acdcnow/AustrianSmartMeter-for-Home-Assistant/blob/main/README.md) |
+| Design documents — archived line 1.1.8 | [Archive-1.1.8-Design-Documentation](Archive-1.1.8-Design-Documentation) |
 
 ### Reference material
 
